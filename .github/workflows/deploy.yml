@@ -20,6 +20,8 @@ jobs:
     env:
       # The SOGEM preview step runs only once both secrets exist (see SOGEM-website work/integration/PLAN.md).
       HAS_SOGEM_PREVIEW: ${{ secrets.SOGEM_READ_TOKEN != '' && secrets.SOGEM_PREVIEW_PASSWORD != '' }}
+      # The SOGEM public concept page (/sogem/, ADR-028 in SOGEM-website) needs only the read token.
+      HAS_SOGEM_PUBLIC: ${{ secrets.SOGEM_READ_TOKEN != '' }}
       # The Merlin preview step runs once a password exists plus a token that can read merlin_eco_integrator
       # (MERLIN_READ_TOKEN, or SOGEM_READ_TOKEN if that PAT is extended to the merlin repo).
       HAS_MERLIN_PREVIEW: ${{ (secrets.MERLIN_READ_TOKEN != '' || secrets.SOGEM_READ_TOKEN != '') && secrets.MERLIN_PREVIEW_PASSWORD != '' }}
@@ -31,6 +33,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: SOGEM public concept page (/sogem/)
+        if: env.HAS_SOGEM_PUBLIC == 'true'
+        continue-on-error: true   # a missing asset or expired token must never break the personal site
+        env:
+          GH_TOKEN: ${{ secrets.SOGEM_READ_TOKEN }}
+        run: |
+          # Single-file public page from the private repo's rolling "public-concept" release (ADR-028).
+          # Built with build_foodweb.py --public: no report text, no author notes, openly licensed images only.
+          # Writes only _site/sogem/index.html, so the /sogem/preview/ step is unaffected. Unencrypted and indexable.
+          mkdir -p "$RUNNER_TEMP/sogem-pub" _site/sogem
+          gh release download public-concept -R goldford/SOGEM-website -p living-web-public.html -D "$RUNNER_TEMP/sogem-pub"
+          mv "$RUNNER_TEMP/sogem-pub/living-web-public.html" _site/sogem/index.html
+          rm -rf "$RUNNER_TEMP/sogem-pub"
       - name: SOGEM preview (password-protected, /sogem/preview/)
         if: env.HAS_SOGEM_PREVIEW == 'true'
         continue-on-error: true   # an expired token must never break the personal site
