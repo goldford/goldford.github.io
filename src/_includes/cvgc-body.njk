@@ -23,10 +23,13 @@
 
   <section class="cv__sec cv__top">
     <div class="cv__pools">
+      {% if g.pools and g.pools.length %}
       <h2>Pre-qualified pools</h2>
       <ul class="cv__poollist">
         {% for p in g.pools %}<li><strong>{{ p.level }}</strong><span class="mono">{{ p.process }}</span><span class="cv__org">{{ p.note }}</span></li>{% endfor %}
       </ul>
+      {% endif %}
+      {% if g.status_heading %}<h2>{{ g.status_heading }}</h2>{% endif %}
       <ul class="cv__status">
         {% for s in g.status %}<li>{{ s }}</li>{% endfor %}
       </ul>
